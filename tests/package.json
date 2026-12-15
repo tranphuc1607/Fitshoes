@@ -5,6 +5,7 @@
   "description": "Kiểm thử API FitShoes bằng Postman Collection + Newman, ghi kết quả vào Testcase.xlsx",
   "scripts": {
     "test": "newman run postman/Fitshoes_API_Testing.postman_collection.json -e postman/Fitshoes_Local.postman_environment.json -r cli,json,htmlextra --reporter-json-export output/newman-result.json --reporter-htmlextra-export output/report.html --reporter-htmlextra-title \"FitShoes API Test\"",
+    "sync": "node sync-from-postman.js",
     "excel": "node update-excel.js output/newman-result.json Testcase.xlsx output/Testcase_KetQua.xlsx"
   },
   "dependencies": {

@@ -1,50 +1,57 @@
 # Kiểm thử API FitShoes tự động (Postman + Newman + GitHub Actions)
 
-## Cách hoạt động
+**Nguyên tắc: collection nằm trong Git và là nguồn duy nhất.** GitHub Actions chỉ chạy file
+`tests/postman/Fitshoes_API_Testing.postman_collection.json` nằm trong repo, cùng commit thì luôn cùng kết quả.
+Postman là công cụ để soạn và thử test, không tham gia lúc chạy tự động.
+
+## Luồng làm việc
 
 ```
-Sửa/thêm test trong Postman  →  commit + push  →  GitHub Actions tự chạy
-   →  khởi động MongoDB + backend  →  chạy toàn bộ collection bằng Newman
-   →  báo xanh/đỏ  →  ghi kết quả vào Testcase.xlsx  →  đính kèm báo cáo
+Soạn test trong Postman  →  đồng bộ về file trong repo  →  git commit + push
+   →  GitHub Actions: khởi động MongoDB + backend  →  Newman chạy toàn bộ collection
+   →  báo xanh/đỏ  →  ghi kết quả vào Excel  →  đính kèm báo cáo
 ```
 
-Pipeline nằm ở `.github/workflows/api-test.yml`. Nó chạy khi: push, pull request, mỗi đêm 02:00 (giờ VN) và khi bấm **Run workflow** thủ công.
+Pipeline (`.github/workflows/api-test.yml`) chạy khi: push, pull request, mỗi đêm 02:00 (giờ VN) và khi bấm **Run workflow**.
 
-## Cách A (khuyên dùng): chỉ sửa trong Postman, không export, không commit JSON
+## Thiết lập một lần (trên máy bạn)
 
-Pipeline tự kéo collection mới nhất từ tài khoản Postman (bước "Lấy collection mới nhất từ Postman").
+Để không phải export tay, dùng công cụ đồng bộ `npm run sync` (hoặc `dong-bo-postman.bat`).
 
-**Thiết lập một lần**
 1. Postman → ảnh đại diện → *Settings* → *Account Settings* → *API keys* → *Generate API Key*. Sao chép khóa (bắt đầu bằng `PMAK-`).
-2. GitHub → repo → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Tên `POSTMAN_API_KEY`, dán khóa. **Không gửi khóa cho ai, không ghi vào code.**
-3. Trong Postman, collection phải tên đúng `Fitshoes_API_Testing`.
+2. Đặt khóa vào biến môi trường **trên máy bạn** (chỉ làm một lần), trong PowerShell:
+   ```
+   setx POSTMAN_API_KEY "PMAK-dán-khóa-vào-đây"
+   ```
+   Mở lại cửa sổ PowerShell để biến có hiệu lực.
+3. Collection trong Postman phải tên đúng `Fitshoes_API_Testing`.
+4. Chạy `cd tests && npm install` một lần.
 
-**Mỗi lần thêm test case**
-1. Trong Postman, thêm request vào collection, đặt tên `TC_101 - Mô tả`, viết phần *Tests*, bấm Send để thử.
-2. Thêm dòng `TC_101` vào `tests/Testcase.xlsx` (nếu muốn Excel ghi được kết quả), rồi commit và push.
-3. Nếu chỉ sửa trong Postman và không có gì để commit: vào tab **Actions** → *API Test* → **Run workflow**. Pipeline cũng tự chạy mỗi đêm.
+**Khóa này truy cập được toàn bộ tài khoản Postman của bạn.** Không ghi vào code, không gửi cho ai, không đưa lên GitHub. Nó chỉ nằm trên máy bạn, repo không cần khóa.
 
-Lưu ý: sửa trong Postman **không tự kích hoạt** pipeline. Pipeline chạy khi push, theo lịch đêm, hoặc khi bấm Run workflow. Khi chạy, nó luôn lấy bản collection mới nhất từ Postman.
+## Mỗi lần thêm hoặc sửa test case
 
-Nếu bước kéo collection báo lỗi (sai khóa, sai tên collection) thì pipeline dừng và báo đỏ, không chạy nhầm bản cũ.
+1. **Postman:** thêm request vào collection `Fitshoes_API_Testing`, đặt tên `TC_101 - Mô tả`, viết phần *Tests*, bấm Send để thử.
+2. **Excel:** thêm dòng `TC_101` vào `tests/Testcase.xlsx` (cột A là mã TC) để kết quả được ghi đúng dòng.
+3. **Đồng bộ và đẩy lên:** bấm đôi `tests/dong-bo-postman.bat`. Nó kéo collection từ Postman về repo, commit rồi push.
+   Hoặc làm tay:
+   ```
+   cd tests
+   npm run sync
+   cd ..
+   git add .
+   git commit -m "Thêm TC_101"
+   git push
+   ```
+4. Vào tab **Actions** trên GitHub xem kết quả sau 1–2 phút.
 
-## Cách B (không dùng khóa Postman): export file JSON
+Pipeline chạy **mọi request có trong file collection**, không có danh sách test cố định trong file pipeline.
 
-Nếu repo **không có** secret `POSTMAN_API_KEY`, pipeline dùng file JSON trong repo:
-
-## Thêm hoặc sửa test case (Cách B)
-
-1. Mở Postman, import `tests/postman/Fitshoes_API_Testing.postman_collection.json` và môi trường `Fitshoes_Local.postman_environment.json`.
-2. Thêm request mới. **Đặt tên theo dạng `TC_101 - Mô tả ngắn`** (mã TC ở đầu tên). Viết phần *Tests* bằng `pm.test(...)`.
-3. Thử trên máy (Send hoặc Run collection), rồi **Export** collection, ghi đè file JSON trong thư mục `tests/postman/`.
-4. Thêm dòng `TC_101` vào `tests/Testcase.xlsx` (cột A là mã TC) để kết quả được ghi đúng dòng.
-5. `git add . && git commit -m "Thêm TC_101" && git push`. Pipeline tự chạy toàn bộ test, cả test cũ lẫn test mới.
-
-Pipeline chạy **mọi request có trong collection**, không có danh sách test cố định trong file pipeline.
+Nếu không dùng công cụ đồng bộ, bạn vẫn export collection ra JSON và ghi đè file trong `tests/postman/` như bình thường.
 
 ## Xem kết quả
 
-Vào tab **Actions** trên GitHub, chọn lần chạy mới nhất:
+Tab **Actions** → chọn lần chạy mới nhất:
 - Dấu tích xanh: tất cả test đạt. Dấu X đỏ: có test lỗi.
 - Mục **Artifacts → ket-qua-kiem-thu** có: `report.html` (báo cáo), `newman-result.json`, `Testcase_KetQua.xlsx` (Excel đã ghi kết quả), `server.log`.
 
@@ -64,10 +71,11 @@ Lưu ý: server giới hạn 20 lần đăng nhập/đăng ký mỗi 15 phút. C
 ## Chatbot AI và test cần dịch vụ ngoài
 
 - Test chatbot (TC_094) gọi Gemini thật. Nếu repo **không có** secret `GEMINI_API_KEY`, test này tự **bỏ qua** (skipped) và giữ kết quả cũ trong Excel.
-- Muốn chạy thật: vào *Settings → Secrets and variables → Actions → New repository secret*, tên `GEMINI_API_KEY`, dán khóa của bạn. Không ghi khóa vào code.
+- Muốn chạy thật: *Settings → Secrets and variables → Actions → New repository secret*, tên `GEMINI_API_KEY`. Không ghi khóa vào code.
 - Test email (Gmail) và thanh toán ZaloPay thật (TC_060, 061, 066, 068) không nằm trong collection vì cần tài khoản dịch vụ thật. Trong Excel chúng vẫn ở trạng thái Blocked.
 
 ## Giới hạn
 
-- Pipeline chỉ chạy các test đã viết trong collection. Nó không tự sinh test case mới.
+- Sửa trong Postman **không tự** đưa lên Git: phải chạy đồng bộ rồi push.
+- Pipeline chỉ chạy các test đã viết trong collection, không tự sinh test case mới.
 - File `Testcase.xlsx` trong repo **không** tự bị sửa sau mỗi lần chạy. Bản có kết quả được đính kèm ở Artifacts để tải về.

@@ -68,14 +68,6 @@ jobs:
           MONGO_URI: mongodb://127.0.0.1:27017/fitshoes
         run: node tests/ci/seed-accounts.js
 
-      # Nếu repo có secret POSTMAN_API_KEY: kéo collection mới nhất từ Postman (không cần export/commit file JSON).
-      # Nếu không có: dùng file JSON đang nằm trong repo.
-      - name: Lấy collection mới nhất từ Postman
-        env:
-          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
-          POSTMAN_COLLECTION_NAME: Fitshoes_API_Testing
-        run: node tests/ci/pull-collection.js
-
       - name: Chạy Postman Collection bằng Newman
         working-directory: tests
         run: npm test -- --env-var "hasGemini=${HAS_GEMINI}"
