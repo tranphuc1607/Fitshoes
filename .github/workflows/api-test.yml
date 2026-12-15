@@ -1,0 +1,89 @@
+name: API Test (Postman + Newman)
+
+# Tự chạy: mỗi lần push, mỗi pull request, mỗi đêm 02:00 (giờ VN) và khi bấm chạy tay.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 19 * * *' # 19:00 UTC = 02:00 giờ Việt Nam
+  workflow_dispatch:
+
+jobs:
+  api-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      # Chatbot cần khóa Gemini thật. Không có secret GEMINI_API_KEY thì test chatbot tự bỏ qua.
+      HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
+
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cài thư viện backend
+        working-directory: server
+        run: npm ci
+
+      - name: Cài thư viện bộ test
+        working-directory: tests
+        run: npm ci
+
+      - name: Khởi động backend
+        working-directory: server
+        env:
+          PORT: 8081
+          MONGO_URI: mongodb://127.0.0.1:27017/fitshoes
+          JWT_SECRET: ci-only-secret
+          NODE_ENV: development
+          FE_ORIGINS: http://localhost:5173,http://localhost:8081
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+        run: |
+          nohup node server.js > ../server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8081/api/products > /dev/null; then echo "Backend đã sẵn sàng"; exit 0; fi
+            sleep 2
+          done
+          echo "Backend không khởi động được"; cat ../server.log; exit 1
+
+      - name: Tạo tài khoản Admin và User
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/fitshoes
+        run: node tests/ci/seed-accounts.js
+
+      - name: Chạy Postman Collection bằng Newman
+        working-directory: tests
+        run: npm test -- --env-var "hasGemini=${HAS_GEMINI}"
+
+      - name: Ghi kết quả vào Excel
+        if: always()
+        working-directory: tests
+        run: npm run excel
+
+      - name: Tải lên báo cáo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ket-qua-kiem-thu
+          path: |
+            tests/output/report.html
+            tests/output/newman-result.json
+            tests/output/Testcase_KetQua.xlsx
+            server.log
