@@ -54,6 +54,13 @@ async function api(p) {
   (function walk(items) { for (const it of items) { if (it.item) walk(it.item); else n++; } })(col.item);
   if (n === 0) throw new Error('Collection kéo về không có request nào, dừng để tránh ghi đè bằng bản rỗng.');
 
+  // Cảnh báo nếu TC_094 (chatbot) trong Postman chưa có logic bỏ qua khi thiếu khóa Gemini: CI trên GitHub sẽ đỏ.
+  const raw = JSON.stringify(col);
+  if (/TC_094/.test(raw) && !/hasGemini/.test(raw)) {
+    console.log('CẢNH BÁO: request TC_094 trong Postman chưa có đoạn kiểm tra hasGemini. Trên GitHub (không có khóa Gemini) test này sẽ LỖI.');
+    console.log('          Mở TC_094 trong Postman > tab Tests > dán đoạn script trong tests/README.md (mục "TC_094").');
+  }
+
   const text = JSON.stringify(clean(col), null, 2) + '\n';
   const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
   fs.mkdirSync(path.dirname(OUT), { recursive: true });

@@ -72,6 +72,17 @@ Lưu ý: server giới hạn 20 lần đăng nhập/đăng ký mỗi 15 phút. C
 
 - Test chatbot (TC_094) gọi Gemini thật. Nếu repo **không có** secret `GEMINI_API_KEY`, test này tự **bỏ qua** (skipped) và giữ kết quả cũ trong Excel.
 - Muốn chạy thật: *Settings → Secrets and variables → Actions → New repository secret*, tên `GEMINI_API_KEY`. Không ghi khóa vào code.
+- **TC_094 trong Postman cần có đoạn script này** (tab *Tests* của request TC_094). Thiếu nó thì GitHub (không có khóa Gemini) sẽ báo đỏ:
+  ```js
+  if (pm.variables.get('hasGemini') !== 'true') {
+    pm.test.skip('Bỏ qua: không có GEMINI_API_KEY (chatbot gọi dịch vụ Gemini thật)');
+  } else {
+    pm.test('Status code là 200', () => pm.response.to.have.status(200));
+    const j = pm.response.json();
+    pm.test('Nội dung phản hồi đúng', () => { pm.expect(j.success).to.eql(true); pm.expect(j.reply).to.be.a('string').and.not.empty; });
+  }
+  ```
+  Công cụ đồng bộ sẽ in cảnh báo nếu bản trong Postman chưa có đoạn này, vì lần đồng bộ sau sẽ ghi đè lên file trong repo.
 - Test email (Gmail) và thanh toán ZaloPay thật (TC_060, 061, 066, 068) không nằm trong collection vì cần tài khoản dịch vụ thật. Trong Excel chúng vẫn ở trạng thái Blocked.
 
 ## Giới hạn
