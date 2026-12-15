@@ -10,7 +10,29 @@ Sửa/thêm test trong Postman  →  commit + push  →  GitHub Actions tự ch�
 
 Pipeline nằm ở `.github/workflows/api-test.yml`. Nó chạy khi: push, pull request, mỗi đêm 02:00 (giờ VN) và khi bấm **Run workflow** thủ công.
 
-## Thêm hoặc sửa test case
+## Cách A (khuyên dùng): chỉ sửa trong Postman, không export, không commit JSON
+
+Pipeline tự kéo collection mới nhất từ tài khoản Postman (bước "Lấy collection mới nhất từ Postman").
+
+**Thiết lập một lần**
+1. Postman → ảnh đại diện → *Settings* → *Account Settings* → *API keys* → *Generate API Key*. Sao chép khóa (bắt đầu bằng `PMAK-`).
+2. GitHub → repo → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Tên `POSTMAN_API_KEY`, dán khóa. **Không gửi khóa cho ai, không ghi vào code.**
+3. Trong Postman, collection phải tên đúng `Fitshoes_API_Testing`.
+
+**Mỗi lần thêm test case**
+1. Trong Postman, thêm request vào collection, đặt tên `TC_101 - Mô tả`, viết phần *Tests*, bấm Send để thử.
+2. Thêm dòng `TC_101` vào `tests/Testcase.xlsx` (nếu muốn Excel ghi được kết quả), rồi commit và push.
+3. Nếu chỉ sửa trong Postman và không có gì để commit: vào tab **Actions** → *API Test* → **Run workflow**. Pipeline cũng tự chạy mỗi đêm.
+
+Lưu ý: sửa trong Postman **không tự kích hoạt** pipeline. Pipeline chạy khi push, theo lịch đêm, hoặc khi bấm Run workflow. Khi chạy, nó luôn lấy bản collection mới nhất từ Postman.
+
+Nếu bước kéo collection báo lỗi (sai khóa, sai tên collection) thì pipeline dừng và báo đỏ, không chạy nhầm bản cũ.
+
+## Cách B (không dùng khóa Postman): export file JSON
+
+Nếu repo **không có** secret `POSTMAN_API_KEY`, pipeline dùng file JSON trong repo:
+
+## Thêm hoặc sửa test case (Cách B)
 
 1. Mở Postman, import `tests/postman/Fitshoes_API_Testing.postman_collection.json` và môi trường `Fitshoes_Local.postman_environment.json`.
 2. Thêm request mới. **Đặt tên theo dạng `TC_101 - Mô tả ngắn`** (mã TC ở đầu tên). Viết phần *Tests* bằng `pm.test(...)`.
