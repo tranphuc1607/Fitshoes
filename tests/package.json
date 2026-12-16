@@ -1,15 +1,13 @@
-﻿{
+{
   "name": "fitshoes-api-tests",
-  "version": "2.0.0",
   "private": true,
-  "description": "Kiểm thử API FitShoes: collection Postman (Native Git, YAML v3) chạy bằng Newman",
   "scripts": {
-    "build": "node ci/build-collection.js postman/Fitshoes_API_Testing output/collection.json",
-    "test": "npm run build && newman run output/collection.json -r cli,json,htmlextra --reporter-json-export output/newman-result.json --reporter-htmlextra-export output/report.html --reporter-htmlextra-title \"FitShoes API Test\""
+    "init-sheets": "node excel-api/init-sheets.js",
+    "test": "node excel-api/run.js",
+    "watch": "node excel-api/run.js --watch"
   },
   "dependencies": {
-    "js-yaml": "^4.1.0",
-    "newman": "^6.2.1",
-    "newman-reporter-htmlextra": "^1.23.1"
+    "exceljs": "^4.4.0",
+    "newman": "^6.2.1"
   }
 }

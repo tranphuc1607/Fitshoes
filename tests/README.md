@@ -1,64 +1,43 @@
-# Kiểm thử API FitShoes tự động (Postman Native Git + Newman + GitHub Actions)
+# Kiểm thử API FitShoes từ file Excel
 
-Collection nằm trong Git dưới dạng file YAML, do Postman tự ghi (tính năng **Native Git / Local View**).
-Không cần export, không cần công cụ đồng bộ, không cần Postman API key.
+`Testcase.xlsx` là nguồn duy nhất. Công cụ đọc sheet **API_Test**, sinh collection Postman, chạy bằng Newman
+rồi ghi PASS/FAIL ngược vào sheet "Danh sách Test Case" (cột Kết quả thực tế, Trạng thái, Ngày thực hiện, Ghi chú).
 
-## Luồng làm việc
+## Chạy
+1. Bật MongoDB và backend: `cd server && node server.js` (cổng 8081).
+2. **Đóng file Excel**, rồi bấm đôi `chay-test.bat` (hoặc `npm test`). Công cụ chạy trên `Testcase.xlsx` trong thư mục này.
+3. Mở `Testcase.xlsx` xem kết quả. FAIL có lý do ở cột Ghi chú (bắt đầu bằng `[Auto]`).
 
-```
-Viết test trong Postman (Local View)  →  Postman tự ghi vào tests/postman/*.yaml
-   →  git commit + push
-   →  GitHub Actions: bật MongoDB + backend
-   →  ci/build-collection.js ghép các file YAML thành 1 collection JSON
-   →  Newman chạy collection  →  báo xanh/đỏ + báo cáo HTML
-```
+`theo-doi-excel.bat` (hoặc `npm run watch`): tự chạy lại mỗi khi bạn lưu Excel.
+Lần đầu cần `npm install`; `.bat` tự làm. 
 
-Pipeline (`.github/workflows/api-test.yml`) chạy khi: push, pull request, mỗi đêm 02:00 (giờ VN) và khi bấm **Run workflow**.
+## Thêm test case mới
+Thêm một dòng vào sheet **API_Test** (mã TC nên trùng một dòng ở sheet test case để ghi kết quả). Cách dễ nhất: copy một dòng có sẵn rồi sửa.
+Sheet API_Test được điền sẵn 58 dòng; tạo lại từ đầu: `npm run init-sheets -- --force` (mất các sửa tay).
 
-## Thiết lập một lần trên máy tester
+Cột của `API_Test` (khi cần sửa tay):
 
-1. `git clone https://github.com/tranphuc1607/Fitshoes.git`
-2. Mở Postman Desktop (v12 trở lên) → **Open Folder** (thanh dưới cùng) → chọn thư mục `Fitshoes` vừa clone.
-3. Collection `Fitshoes_API_Testing` hiện trong Local View.
+| Cột | Ý nghĩa |
+|---|---|
+| Mã TC / Bật (Y/N) / Tên | `N` = bỏ qua dòng này |
+| Method, Đường dẫn | đường dẫn nằm sau `baseUrl`, ví dụ `/products/{{productId}}` |
+| Đăng nhập | `none`, `user`, `user2`, `admin` (owner), `granted` (user được cấp quyền admin), `invalid` (token sai) |
+| Body | JSON, hoặc upload: `form: avatar=@fixtures/avatar.png` |
+| HTTP mong đợi | `200` hoặc `200\|201` |
+| Điều kiện kiểm tra | mỗi dòng một điều kiện (xem dưới) |
+| Lưu biến | `tên = đường.dẫn`, dùng ở các dòng sau bằng `{{tên}}` |
 
-## Mỗi lần thêm hoặc sửa test case
+Điều kiện: `success == true`, `message contains abc`, `token is string` (string/number/boolean/array/object/lowercase),
+`total exists`, `passwordHash not exists`, `revenue.total > 0`, `x != y`, `x not contains y`. Có thể dùng `{{biến}}`.
 
-1. `git pull`, tạo nhánh mới nếu làm theo pull request.
-2. Trong Postman: thêm request vào đúng thư mục, đặt tên `TC_101 - Mô tả`, viết test ở tab *Scripts*, bấm Send để thử, **Save** (Ctrl+S).
-3. Commit và push (bằng Git trong Postman, VS Code hoặc dòng lệnh).
-4. Vào tab **Actions** trên GitHub xem kết quả.
+Biến có sẵn: `{{userId}} {{user2Id}} {{adminId}} {{deleteUserId}} {{userEmail}} {{userPassword}} {{productId}}
+{{productUpdateId}} {{productDeleteId}} {{orderId}} {{$timestamp}}`. Mỗi lần chạy, công cụ tạo lại các dữ liệu mẫu
+này trong MongoDB (user `fx_*@fitshoes.local`, sản phẩm `FX_*`), nên không bị giới hạn 20 lần đăng nhập/15 phút.
 
-Request chạy theo thứ tự thư mục và thứ tự sắp xếp trong Postman.
-
-## Xem kết quả
-
-Tab **Actions** → chọn lần chạy mới nhất:
-- Dấu tích xanh: tất cả test đạt. Dấu X đỏ: có test lỗi.
-- Mục **Artifacts → ket-qua-kiem-thu** có `report.html`, `newman-result.json`, `server.log`.
-
-Kết quả không được ghi vào Excel. `Testcase.xlsx` chỉ là tài liệu test case.
-
-## Chạy trên máy
-
-```
-cd server && npm install
-# bật MongoDB, tạo server/.env, chạy: node server.js
-node tests/ci/seed-accounts.js         # tạo admin@fitshoes.local / user@fitshoes.local
-cd tests && npm install
-npm test                               # ghép YAML + chạy Newman, xuất tests/output/
-```
-
-Server giới hạn 20 lần đăng nhập/đăng ký mỗi 15 phút. Chạy nhiều lần liên tiếp sẽ gặp lỗi 429, khởi động lại backend để xóa.
-
-## Lưu ý khi viết test
-
-- **Biến dùng trên GitHub phải là biến của collection** (tab *Variables* của `Fitshoes_API_Testing`). CI không đọc file `Fitshoes_Local.environment.yaml`.
-- `ci/build-collection.js` hiện hỗ trợ: header, query, body JSON hoặc text, auth Bearer, script trước và sau request. Nếu dùng kiểu khác (form-data, Basic auth...) thì cần bổ sung vào script này. Auth hoặc script đặt ở cấp collection/thư mục cũng chưa được ghép.
-- Postman CLI 1.16.0 chưa chạy được thư mục YAML này (lỗi `EISDIR`), nên mới cần bước ghép + Newman.
-- Không ghi mật khẩu thật hay API key vào collection: mọi thứ trong đó đều lên GitHub.
-
-## Chatbot AI và test cần dịch vụ ngoài
-
-- TC_094 gọi Gemini thật. Nếu repo không có secret `GEMINI_API_KEY`, test này tự bỏ qua (script của TC_094 kiểm tra biến `hasGemini`). Chạy trên máy muốn test thật: `npm test -- --env-var "hasGemini=true"`.
-- Bật trên GitHub: *Settings → Secrets and variables → Actions → New repository secret*, tên `GEMINI_API_KEY`.
-- Test email (Gmail) và thanh toán ZaloPay thật (TC_060, 061, 066, 068) không nằm trong collection vì cần tài khoản dịch vụ thật.
+## Lưu ý
+- **Lỗi 429 "Quá nhiều yêu cầu"**: backend chỉ cho 20 lần đăng ký/đăng nhập mỗi 15 phút, mỗi lần chạy dùng khoảng 12 lần.
+  Chạy liên tiếp từ lần thứ 2 sẽ có các ca TC_011–TC_015 FAIL vì 429. Khởi động lại backend (`node server.js`) rồi chạy lại.
+- Backend và công cụ phải dùng chung `JWT_SECRET` (tự đọc từ `server/.env`).
+- Nếu Excel đang mở thì không ghi được kết quả; xem `output/ket-qua.json`. `output/collection.postman.json` import được vào Postman.
+- Ca cần ZaloPay/Gmail thật, chatbot AI, giao diện và TC_076 (chuyển quyền owner) không nằm trong API_Test.
+- Trạng thái sau lần chạy sẽ làm sheet "Tổng hợp" tính lại khi mở file bằng Excel.

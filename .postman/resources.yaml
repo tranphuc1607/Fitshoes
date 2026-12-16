@@ -2,14 +2,8 @@
 workspace:
   id: 09c889ff-0b4e-42e5-a525-32c486a3a789
 
-localResources:
-  collections:
-    - ../tests/postman/Fitshoes_API_Testing
-  environments:
-    - ../tests/postman/Fitshoes_Local.environment.yaml
-
-# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
-
-cloudResources:
-  collections:
-    ../tests/postman/Fitshoes_API_Testing: 38322570-5416af5a-91ea-4a0e-8591-7aa239a230a9
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/
