@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/activity-logs?page=1&limit=30"
+method: GET
+headers:
+  Content-Type: application/json
+queryParams:
+  page: "1"
+  limit: "30"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code là 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Nội dung phản hồi đúng', () => { pm.expect(j.logs).to.be.an('array'); pm.expect(j).to.have.property('total'); });
+    language: text/javascript
+settings: {}
+order: 6000

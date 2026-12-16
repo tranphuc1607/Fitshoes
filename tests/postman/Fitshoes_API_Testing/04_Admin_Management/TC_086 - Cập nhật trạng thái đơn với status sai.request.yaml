@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/orders/64b000000000000000000000/status"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "CANCELLED"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Status code là 400', () => pm.response.to.have.status(400));
+    language: text/javascript
+settings: {}
+order: 7000

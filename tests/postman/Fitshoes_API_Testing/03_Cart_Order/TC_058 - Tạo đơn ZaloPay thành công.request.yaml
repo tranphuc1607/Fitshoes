@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/pay/zalopay"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": 50000,
+      "items": [
+        {
+          "id": 1,
+          "title": "Air Runner",
+          "size": 40,
+          "qty": 1,
+          "price": 50000
+        }
+      ],
+      "userId": "{{userId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code là 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Có payUrl và app_trans_id', () => { pm.expect(j.success).to.eql(true); pm.expect(j.payUrl).to.be.a('string'); pm.expect(j.app_trans_id).to.be.a('string'); });
+      pm.collectionVariables.set('transactionId', j.app_trans_id);
+    language: text/javascript
+settings: {}
+order: 5000

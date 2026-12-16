@@ -72,11 +72,6 @@ jobs:
         working-directory: tests
         run: npm test -- --env-var "hasGemini=${HAS_GEMINI}"
 
-      - name: Ghi kết quả vào Excel
-        if: always()
-        working-directory: tests
-        run: npm run excel
-
       - name: Tải lên báo cáo
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,5 +80,4 @@ jobs:
           path: |
             tests/output/report.html
             tests/output/newman-result.json
-            tests/output/Testcase_KetQua.xlsx
             server.log

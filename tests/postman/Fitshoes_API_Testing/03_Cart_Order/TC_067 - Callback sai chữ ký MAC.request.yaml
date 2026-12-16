@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/zalopay/callback"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "data": "{\"app_trans_id\":\"x\",\"amount\":1}",
+      "mac": "deadbeef"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code là 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Nội dung phản hồi đúng', () => { pm.expect(j.return_code).to.eql(-1); pm.expect(j.return_message).to.eql('mac not equal'); });
+    language: text/javascript
+settings: {}
+order: 7000

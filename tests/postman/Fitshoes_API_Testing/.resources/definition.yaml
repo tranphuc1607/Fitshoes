@@ -1,0 +1,15 @@
+$kind: collection
+description: Bộ kiểm thử API website bán giày Fitshoes (nhóm 13). Chạy tuần tự từ trên xuống.
+variables:
+  baseUrl: http://localhost:8081/api
+  adminEmail: admin@fitshoes.local
+  adminPassword: Admin@123456
+  zaloKey2: uUfsWgfLkRLzq6W2uNXTCxrfxs51auny
+  adminToken: ""
+  accessToken: ""
+  userId: ""
+  userEmail: ""
+  productId: ""
+  transactionId: ""
+  cbData: ""
+  cbMac: ""

@@ -1,15 +1,14 @@
-{
+﻿{
   "name": "fitshoes-api-tests",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Kiểm thử API FitShoes bằng Postman Collection + Newman, ghi kết quả vào Testcase.xlsx",
+  "description": "Kiểm thử API FitShoes: collection Postman (Native Git, YAML v3) chạy bằng Newman",
   "scripts": {
-    "test": "newman run postman/Fitshoes_API_Testing.postman_collection.json -e postman/Fitshoes_Local.postman_environment.json -r cli,json,htmlextra --reporter-json-export output/newman-result.json --reporter-htmlextra-export output/report.html --reporter-htmlextra-title \"FitShoes API Test\"",
-    "sync": "node sync-from-postman.js",
-    "excel": "node update-excel.js output/newman-result.json Testcase.xlsx output/Testcase_KetQua.xlsx"
+    "build": "node ci/build-collection.js postman/Fitshoes_API_Testing output/collection.json",
+    "test": "npm run build && newman run output/collection.json -r cli,json,htmlextra --reporter-json-export output/newman-result.json --reporter-htmlextra-export output/report.html --reporter-htmlextra-title \"FitShoes API Test\""
   },
   "dependencies": {
-    "exceljs": "^4.4.0",
+    "js-yaml": "^4.1.0",
     "newman": "^6.2.1",
     "newman-reporter-htmlextra": "^1.23.1"
   }

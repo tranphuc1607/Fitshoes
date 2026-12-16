@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Nguyễn Văn A",
+      "email": "qa_{{$timestamp}}@test.local",
+      "password": "Test@123456",
+      "phone": "0900000000",
+      "gender": "male",
+      "address": "Hà Nội"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code là 201', () => pm.response.to.have.status(201));
+      const j = pm.response.json();
+      pm.test('success = true và có token', () => { pm.expect(j.success).to.eql(true); pm.expect(j.token).to.be.a('string'); });
+      pm.collectionVariables.set('accessToken', j.token);
+      pm.collectionVariables.set('userId', j.user._id);
+      pm.collectionVariables.set('userEmail', j.user.email);
+    language: text/javascript
+settings: {}
+order: 2000

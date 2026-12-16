@@ -1,59 +1,42 @@
-# Kiểm thử API FitShoes tự động (Postman + Newman + GitHub Actions)
+# Kiểm thử API FitShoes tự động (Postman Native Git + Newman + GitHub Actions)
 
-**Nguyên tắc: collection nằm trong Git và là nguồn duy nhất.** GitHub Actions chỉ chạy file
-`tests/postman/Fitshoes_API_Testing.postman_collection.json` nằm trong repo, cùng commit thì luôn cùng kết quả.
-Postman là công cụ để soạn và thử test, không tham gia lúc chạy tự động.
+Collection nằm trong Git dưới dạng file YAML, do Postman tự ghi (tính năng **Native Git / Local View**).
+Không cần export, không cần công cụ đồng bộ, không cần Postman API key.
 
 ## Luồng làm việc
 
 ```
-Soạn test trong Postman  →  đồng bộ về file trong repo  →  git commit + push
-   →  GitHub Actions: khởi động MongoDB + backend  →  Newman chạy toàn bộ collection
-   →  báo xanh/đỏ  →  ghi kết quả vào Excel  →  đính kèm báo cáo
+Viết test trong Postman (Local View)  →  Postman tự ghi vào tests/postman/*.yaml
+   →  git commit + push
+   →  GitHub Actions: bật MongoDB + backend
+   →  ci/build-collection.js ghép các file YAML thành 1 collection JSON
+   →  Newman chạy collection  →  báo xanh/đỏ + báo cáo HTML
 ```
 
 Pipeline (`.github/workflows/api-test.yml`) chạy khi: push, pull request, mỗi đêm 02:00 (giờ VN) và khi bấm **Run workflow**.
 
-## Thiết lập một lần (trên máy bạn)
+## Thiết lập một lần trên máy tester
 
-Để không phải export tay, dùng công cụ đồng bộ `npm run sync` (hoặc `dong-bo-postman.bat`).
-
-1. Postman → ảnh đại diện → *Settings* → *Account Settings* → *API keys* → *Generate API Key*. Sao chép khóa (bắt đầu bằng `PMAK-`).
-2. Đặt khóa vào biến môi trường **trên máy bạn** (chỉ làm một lần), trong PowerShell:
-   ```
-   setx POSTMAN_API_KEY "PMAK-dán-khóa-vào-đây"
-   ```
-   Mở lại cửa sổ PowerShell để biến có hiệu lực.
-3. Collection trong Postman phải tên đúng `Fitshoes_API_Testing`.
-4. Chạy `cd tests && npm install` một lần.
-
-**Khóa này truy cập được toàn bộ tài khoản Postman của bạn.** Không ghi vào code, không gửi cho ai, không đưa lên GitHub. Nó chỉ nằm trên máy bạn, repo không cần khóa.
+1. `git clone https://github.com/tranphuc1607/Fitshoes.git`
+2. Mở Postman Desktop (v12 trở lên) → **Open Folder** (thanh dưới cùng) → chọn thư mục `Fitshoes` vừa clone.
+3. Collection `Fitshoes_API_Testing` hiện trong Local View.
 
 ## Mỗi lần thêm hoặc sửa test case
 
-1. **Postman:** thêm request vào collection `Fitshoes_API_Testing`, đặt tên `TC_101 - Mô tả`, viết phần *Tests*, bấm Send để thử.
-2. **Excel:** thêm dòng `TC_101` vào `tests/Testcase.xlsx` (cột A là mã TC) để kết quả được ghi đúng dòng.
-3. **Đồng bộ và đẩy lên:** bấm đôi `tests/dong-bo-postman.bat`. Nó kéo collection từ Postman về repo, commit rồi push.
-   Hoặc làm tay:
-   ```
-   cd tests
-   npm run sync
-   cd ..
-   git add .
-   git commit -m "Thêm TC_101"
-   git push
-   ```
-4. Vào tab **Actions** trên GitHub xem kết quả sau 1–2 phút.
+1. `git pull`, tạo nhánh mới nếu làm theo pull request.
+2. Trong Postman: thêm request vào đúng thư mục, đặt tên `TC_101 - Mô tả`, viết test ở tab *Scripts*, bấm Send để thử, **Save** (Ctrl+S).
+3. Commit và push (bằng Git trong Postman, VS Code hoặc dòng lệnh).
+4. Vào tab **Actions** trên GitHub xem kết quả.
 
-Pipeline chạy **mọi request có trong file collection**, không có danh sách test cố định trong file pipeline.
-
-Nếu không dùng công cụ đồng bộ, bạn vẫn export collection ra JSON và ghi đè file trong `tests/postman/` như bình thường.
+Request chạy theo thứ tự thư mục và thứ tự sắp xếp trong Postman.
 
 ## Xem kết quả
 
 Tab **Actions** → chọn lần chạy mới nhất:
 - Dấu tích xanh: tất cả test đạt. Dấu X đỏ: có test lỗi.
-- Mục **Artifacts → ket-qua-kiem-thu** có: `report.html` (báo cáo), `newman-result.json`, `Testcase_KetQua.xlsx` (Excel đã ghi kết quả), `server.log`.
+- Mục **Artifacts → ket-qua-kiem-thu** có `report.html`, `newman-result.json`, `server.log`.
+
+Kết quả không được ghi vào Excel. `Testcase.xlsx` chỉ là tài liệu test case.
 
 ## Chạy trên máy
 
@@ -62,31 +45,20 @@ cd server && npm install
 # bật MongoDB, tạo server/.env, chạy: node server.js
 node tests/ci/seed-accounts.js         # tạo admin@fitshoes.local / user@fitshoes.local
 cd tests && npm install
-npm test                               # chạy Newman, xuất tests/output/
-npm run excel                          # ghi kết quả vào tests/output/Testcase_KetQua.xlsx
+npm test                               # ghép YAML + chạy Newman, xuất tests/output/
 ```
 
-Lưu ý: server giới hạn 20 lần đăng nhập/đăng ký mỗi 15 phút. Chạy liên tục nhiều lần trên máy sẽ gặp lỗi 429, khởi động lại backend để xóa.
+Server giới hạn 20 lần đăng nhập/đăng ký mỗi 15 phút. Chạy nhiều lần liên tiếp sẽ gặp lỗi 429, khởi động lại backend để xóa.
+
+## Lưu ý khi viết test
+
+- **Biến dùng trên GitHub phải là biến của collection** (tab *Variables* của `Fitshoes_API_Testing`). CI không đọc file `Fitshoes_Local.environment.yaml`.
+- `ci/build-collection.js` hiện hỗ trợ: header, query, body JSON hoặc text, auth Bearer, script trước và sau request. Nếu dùng kiểu khác (form-data, Basic auth...) thì cần bổ sung vào script này. Auth hoặc script đặt ở cấp collection/thư mục cũng chưa được ghép.
+- Postman CLI 1.16.0 chưa chạy được thư mục YAML này (lỗi `EISDIR`), nên mới cần bước ghép + Newman.
+- Không ghi mật khẩu thật hay API key vào collection: mọi thứ trong đó đều lên GitHub.
 
 ## Chatbot AI và test cần dịch vụ ngoài
 
-- Test chatbot (TC_094) gọi Gemini thật. Nếu repo **không có** secret `GEMINI_API_KEY`, test này tự **bỏ qua** (skipped) và giữ kết quả cũ trong Excel.
-- Muốn chạy thật: *Settings → Secrets and variables → Actions → New repository secret*, tên `GEMINI_API_KEY`. Không ghi khóa vào code.
-- **TC_094 trong Postman cần có đoạn script này** (tab *Tests* của request TC_094). Thiếu nó thì GitHub (không có khóa Gemini) sẽ báo đỏ:
-  ```js
-  if (pm.variables.get('hasGemini') !== 'true') {
-    pm.test.skip('Bỏ qua: không có GEMINI_API_KEY (chatbot gọi dịch vụ Gemini thật)');
-  } else {
-    pm.test('Status code là 200', () => pm.response.to.have.status(200));
-    const j = pm.response.json();
-    pm.test('Nội dung phản hồi đúng', () => { pm.expect(j.success).to.eql(true); pm.expect(j.reply).to.be.a('string').and.not.empty; });
-  }
-  ```
-  Công cụ đồng bộ sẽ in cảnh báo nếu bản trong Postman chưa có đoạn này, vì lần đồng bộ sau sẽ ghi đè lên file trong repo.
-- Test email (Gmail) và thanh toán ZaloPay thật (TC_060, 061, 066, 068) không nằm trong collection vì cần tài khoản dịch vụ thật. Trong Excel chúng vẫn ở trạng thái Blocked.
-
-## Giới hạn
-
-- Sửa trong Postman **không tự** đưa lên Git: phải chạy đồng bộ rồi push.
-- Pipeline chỉ chạy các test đã viết trong collection, không tự sinh test case mới.
-- File `Testcase.xlsx` trong repo **không** tự bị sửa sau mỗi lần chạy. Bản có kết quả được đính kèm ở Artifacts để tải về.
+- TC_094 gọi Gemini thật. Nếu repo không có secret `GEMINI_API_KEY`, test này tự bỏ qua (script của TC_094 kiểm tra biến `hasGemini`). Chạy trên máy muốn test thật: `npm test -- --env-var "hasGemini=true"`.
+- Bật trên GitHub: *Settings → Secrets and variables → Actions → New repository secret*, tên `GEMINI_API_KEY`.
+- Test email (Gmail) và thanh toán ZaloPay thật (TC_060, 061, 066, 068) không nằm trong collection vì cần tài khoản dịch vụ thật.
